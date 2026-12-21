@@ -3,3 +3,4 @@ pub mod memory;
 pub mod opcodes;
 pub mod cartridge;
 pub mod ppu;
+pub mod emulator;

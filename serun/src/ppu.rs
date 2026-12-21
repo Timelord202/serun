@@ -51,7 +51,7 @@ impl Ppu {
     pub fn write_ppuaddr(&mut self, value: u8) {
         // Write hi byte
         if !self.w {
-            self.t = (self.t & 0x00FF) | ((value << 8) as u16 & 0x3F00);
+            self.t = (self.t & 0x00FF) | ((value as u16) << 8) & 0x3F00;
         }
         // Write lo byte
         else {
