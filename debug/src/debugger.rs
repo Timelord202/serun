@@ -1,13 +1,13 @@
-use std::path::PathBuf;
-use serun::cpu;
-use serun::cartridge;
-use serun::memory::Bus;
 use eframe::egui;
-use egui::{RichText, Color32};
+use egui::{Color32, RichText};
+use serun::cartridge;
+use serun::cpu;
+use serun::memory::Bus;
+use std::cmp;
+use std::path::PathBuf;
+use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
 use std::thread;
-use std::sync::mpsc;
-use std::cmp;
 
 // Controls how many addresses are displayed in the debugger
 const DEBUG_ADDRS: usize = 11;
@@ -24,14 +24,8 @@ pub fn run_debugger(path: PathBuf) -> eframe::Result {
         loop {
             cpu.execute_instruction();
             let pc = cpu.pc as usize;
-            let min_addr = cmp::min(
-                MEM_LEN - DEBUG_ADDRS,
-                pc.saturating_sub(DEBUG_ADDRS / 2),
-            );
-            let max_addr = cmp::min(
-                MEM_LEN,
-                min_addr + DEBUG_ADDRS,
-            );
+            let min_addr = cmp::min(MEM_LEN - DEBUG_ADDRS, pc.saturating_sub(DEBUG_ADDRS / 2));
+            let max_addr = cmp::min(MEM_LEN, min_addr + DEBUG_ADDRS);
             let memory = cpu.memory.block(min_addr as u16, max_addr as u16).to_vec();
             tx.send(CpuSnapshot::from_cpu(&cpu, memory)).unwrap();
             thread::sleep(std::time::Duration::from_millis(1));
@@ -45,9 +39,7 @@ pub fn run_debugger(path: PathBuf) -> eframe::Result {
     eframe::run_native(
         "CPU Debugger",
         options,
-        Box::new(|_cc| {
-            Ok(Box::new(CpuReceiver::new(rx)))
-        }),
+        Box::new(|_cc| Ok(Box::new(CpuReceiver::new(rx)))),
     )
 }
 
@@ -59,7 +51,7 @@ struct CpuSnapshot {
     sp: u8,
     pc: u16,
     status: u8,
-    memory: Vec<u8>
+    memory: Vec<u8>,
 }
 
 impl CpuSnapshot {
@@ -71,21 +63,21 @@ impl CpuSnapshot {
             sp: data.sp,
             pc: data.pc,
             status: data.status,
-            memory
+            memory,
         }
     }
 }
 
 struct CpuReceiver {
     rx: Receiver<CpuSnapshot>,
-    state: CpuSnapshot
+    state: CpuSnapshot,
 }
 
 impl CpuReceiver {
     fn new(rx: Receiver<CpuSnapshot>) -> Self {
         Self {
             rx,
-            state: CpuSnapshot::default()
+            state: CpuSnapshot::default(),
         }
     }
 }

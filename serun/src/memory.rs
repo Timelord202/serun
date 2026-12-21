@@ -31,7 +31,6 @@ pub trait Memory {
     }
 }
 
-
 // Ram is used under the hood for the Bus.
 // It's also used for debugging the cpu, as the tests requires
 // raw reading/writing to ram
@@ -42,7 +41,7 @@ pub struct Ram {
 impl Default for Ram {
     fn default() -> Self {
         Ram {
-            raw_memory: vec![0; 0x10000]
+            raw_memory: vec![0; 0x10000],
         }
     }
 }
@@ -71,20 +70,16 @@ pub struct Bus {
 impl Memory for Bus {
     fn read(&mut self, addr: u16) -> u8 {
         match addr {
-            RAM_MIRROR_START..RAM_MIRROR_END => {
-                self.ram.read(addr & 0b00000111_11111111 as u16)
-            },
+            RAM_MIRROR_START..RAM_MIRROR_END => self.ram.read(addr & 0b00000111_11111111 as u16),
             PPU_MIRROR_START..PPU_MIRROR_END => {
                 let addr = addr & 0x2007;
 
                 match addr {
                     0x2007 => self.ppu.read_ppudata(),
-                    _ => todo!("Implementing future registers")
+                    _ => todo!("Implementing future registers"),
                 }
-            },
-            _ => {
-                self.ram.read(addr)
             }
+            _ => self.ram.read(addr),
         }
     }
 
@@ -92,14 +87,14 @@ impl Memory for Bus {
         match addr {
             RAM_MIRROR_START..RAM_MIRROR_END => {
                 self.ram.write(addr & 0b00000111_11111111 as u16, data);
-            },
+            }
             PPU_MIRROR_START..PPU_MIRROR_END => {
                 let addr = addr & 0x2007;
 
                 match addr {
                     0x2006 => self.ppu.write_ppuaddr(data),
                     0x2007 => self.ppu.write_ppudata(data),
-                    _ => todo!("Implement future registers")
+                    _ => todo!("Implement future registers"),
                 }
                 self.ram.write(addr & 0b00100000_00000111 as u16, data);
             }

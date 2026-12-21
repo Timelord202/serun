@@ -1,5 +1,5 @@
 use crate::memory::Memory;
-use crate::opcodes::{CPU_OPCODES, AddressingMode, Instruction, Opcode};
+use crate::opcodes::{AddressingMode, CPU_OPCODES, Instruction, Opcode};
 
 pub mod instructions;
 
@@ -198,7 +198,8 @@ impl Cpu<'_> {
         let instruction_hex = bus.read(self.pc);
         let instruction = CPU_OPCODES.get(&instruction_hex);
         self.curr_instr = instruction;
-        let instruction = instruction.unwrap_or_else(|| panic!("Failed to retrieve instruction: {:x}", instruction_hex));
+        let instruction = instruction
+            .unwrap_or_else(|| panic!("Failed to retrieve instruction: {:x}", instruction_hex));
         self.pc = self.pc.wrapping_add(instruction.bytes as u16);
 
         match &instruction.opcode {
@@ -235,7 +236,7 @@ impl Cpu<'_> {
             Opcode::LDX => self.ldx(bus),
             Opcode::LDY => self.ldy(bus),
             Opcode::LSR => self.lsr(bus),
-            Opcode::NOP => {},
+            Opcode::NOP => {}
             Opcode::ORA => self.ora(bus),
             Opcode::PHA => self.pha(bus),
             Opcode::PHP => self.php(bus),

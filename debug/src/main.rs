@@ -2,8 +2,8 @@
 #![expect(rustdoc::missing_crate_level_docs)]
 
 use clap::{Parser, Subcommand, ValueEnum};
-use std::path::PathBuf;
 use debug::{debugger, suites};
+use std::path::PathBuf;
 
 #[derive(Parser)]
 #[command(version, about, long_about = None)]
@@ -22,7 +22,7 @@ enum Commands {
 
         /// Which cpu test to run
         #[arg(short, long)]
-        instruction: Option<u8>
+        instruction: Option<u8>,
     },
     /// Runs the debugger given a path to a .nes file
     Run {
@@ -34,7 +34,7 @@ enum Commands {
 
 #[derive(Clone, ValueEnum)]
 enum AvailableTests {
-    Cpu
+    Cpu,
 }
 
 fn main() {
@@ -44,14 +44,17 @@ fn main() {
         Some(Commands::Run { path }) => {
             // TODO display err message if debugger errors out
             let _ = debugger::run_debugger(path.to_owned());
-        },
-        Some(Commands::Test { test_suite: AvailableTests::Cpu, instruction }) => {
+        }
+        Some(Commands::Test {
+            test_suite: AvailableTests::Cpu,
+            instruction,
+        }) => {
             if let Some(hex) = instruction {
                 suites::cpu::run_one_test(*hex);
             } else {
                 suites::cpu::run_all_tests();
             }
-        },
+        }
         None => {}
     };
 }

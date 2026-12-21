@@ -8,15 +8,13 @@ impl Cpu<'_> {
     fn update_czvn_flags(&mut self, result: u16, operand: u16, acc: u16) {
         if result > 0xFF {
             self.set_status_flag(StatusFlag::C);
-        }
-        else {
+        } else {
             self.clear_status_flag(StatusFlag::C);
         }
 
         if ((result ^ acc) & (result ^ operand) & 0x80) != 0 {
             self.set_status_flag(StatusFlag::V);
-        }
-        else {
+        } else {
             self.clear_status_flag(StatusFlag::V);
         }
 
@@ -24,7 +22,7 @@ impl Cpu<'_> {
         self.update_zero_and_negative_flags(self.register_a);
     }
 
-    pub fn adc (&mut self, bus: &mut impl Memory) {
+    pub fn adc(&mut self, bus: &mut impl Memory) {
         let acc = self.register_a as u16;
         let operand = self.get_operand(bus) as u16;
         let carry_bit = self.get_status_flag(StatusFlag::C) as u16;
@@ -32,7 +30,7 @@ impl Cpu<'_> {
         self.update_czvn_flags(result, operand, acc);
     }
 
-    pub fn sbc (&mut self, bus: &mut impl Memory) {
+    pub fn sbc(&mut self, bus: &mut impl Memory) {
         let acc = self.register_a as u16;
         let not_operand = !self.get_operand(bus) as u16;
         let carry_bit = self.get_status_flag(StatusFlag::C) as u16;
@@ -55,8 +53,11 @@ impl Cpu<'_> {
                 self.clear_status_flag(StatusFlag::C);
                 self.status |= old_bit_seven;
                 self.update_zero_and_negative_flags(self.register_a);
-            },
-            AddressingMode::ZeroPage | AddressingMode::ZeroPage_X | AddressingMode::Absolute | AddressingMode::Absolute_X => {
+            }
+            AddressingMode::ZeroPage
+            | AddressingMode::ZeroPage_X
+            | AddressingMode::Absolute
+            | AddressingMode::Absolute_X => {
                 let operand_address = self.get_operand_address(bus);
                 let mut operand = self.get_operand(bus);
                 let old_bit_seven = (operand & 0b1000_0000) >> 7;
@@ -65,7 +66,7 @@ impl Cpu<'_> {
                 self.status |= old_bit_seven;
                 bus.write(operand_address, operand);
                 self.update_zero_and_negative_flags(operand);
-            },
+            }
             _ => {}
         }
     }
@@ -91,14 +92,12 @@ impl Cpu<'_> {
     fn compare_register(&mut self, register: u8, value: u8) {
         if register >= value {
             self.set_status_flag(StatusFlag::C);
-        }
-        else {
+        } else {
             self.clear_status_flag(StatusFlag::C);
         }
         if register == value {
             self.set_status_flag(StatusFlag::Z);
-        }
-        else {
+        } else {
             self.clear_status_flag(StatusFlag::Z);
         }
 
@@ -289,14 +288,17 @@ impl Cpu<'_> {
             AddressingMode::Accumulator => {
                 self.register_a = self.rotate_left(self.register_a);
                 self.update_zero_and_negative_flags(self.register_a);
-            },
-            AddressingMode::ZeroPage | AddressingMode::ZeroPage_X | AddressingMode::Absolute | AddressingMode::Absolute_X => {
+            }
+            AddressingMode::ZeroPage
+            | AddressingMode::ZeroPage_X
+            | AddressingMode::Absolute
+            | AddressingMode::Absolute_X => {
                 let operand_address = self.get_operand_address(bus);
                 let operand = self.get_operand(bus);
                 let rotated_operand = self.rotate_left(operand);
                 bus.write(operand_address, rotated_operand);
                 self.update_zero_and_negative_flags(rotated_operand);
-            },
+            }
             _ => {
                 panic!("Recieved unexpected address mode while performing rol instruction");
             }
@@ -319,14 +321,17 @@ impl Cpu<'_> {
             AddressingMode::Accumulator => {
                 self.register_a = self.rotate_right(self.register_a);
                 self.update_zero_and_negative_flags(self.register_a);
-            },
-            AddressingMode::ZeroPage | AddressingMode::ZeroPage_X | AddressingMode::Absolute | AddressingMode::Absolute_X => {
+            }
+            AddressingMode::ZeroPage
+            | AddressingMode::ZeroPage_X
+            | AddressingMode::Absolute
+            | AddressingMode::Absolute_X => {
                 let operand_address = self.get_operand_address(bus);
                 let operand = self.get_operand(bus);
                 let rotated_operand = self.rotate_right(operand);
                 bus.write(operand_address, rotated_operand);
                 self.update_zero_and_negative_flags(rotated_operand);
-            },
+            }
             _ => {
                 panic!("Recieved unexpected address mode while performing rol instruction");
             }
@@ -364,24 +369,21 @@ impl Cpu<'_> {
         // Set negative flag
         if bit_seven == 1 {
             self.set_status_flag(StatusFlag::N);
-        }
-        else {
+        } else {
             self.clear_status_flag(StatusFlag::N);
         }
 
         // Set overflow flag
         if bit_six == 1 {
             self.set_status_flag(StatusFlag::V);
-        }
-        else {
+        } else {
             self.clear_status_flag(StatusFlag::V);
         }
 
         // Set zero flag
         if result == 0 {
             self.set_status_flag(StatusFlag::Z);
-        }
-        else {
+        } else {
             self.clear_status_flag(StatusFlag::Z);
         }
     }
@@ -433,8 +435,11 @@ impl Cpu<'_> {
                 self.clear_status_flag(StatusFlag::C);
                 self.status |= old_bit_zero;
                 self.update_zero_and_negative_flags(self.register_a);
-            },
-            AddressingMode::ZeroPage | AddressingMode::ZeroPage_X | AddressingMode::Absolute | AddressingMode::Absolute_X => {
+            }
+            AddressingMode::ZeroPage
+            | AddressingMode::ZeroPage_X
+            | AddressingMode::Absolute
+            | AddressingMode::Absolute_X => {
                 let operand_address = self.get_operand_address(bus);
                 let mut operand = self.get_operand(bus);
                 let old_bit_zero = operand & 1;
@@ -443,7 +448,7 @@ impl Cpu<'_> {
                 self.status |= old_bit_zero;
                 bus.write(operand_address, operand);
                 self.update_zero_and_negative_flags(operand);
-            },
+            }
             _ => {}
         }
     }

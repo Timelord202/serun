@@ -28,7 +28,7 @@ pub struct Ppu {
     v: u16,
     // Used in PPUDATA for temporarily holding data
     temp_buf: u8,
-    ppuctrl: Ppuctrl
+    ppuctrl: Ppuctrl,
 }
 
 impl Default for Ppu {
@@ -41,7 +41,7 @@ impl Default for Ppu {
             t: 0,
             v: 0,
             temp_buf: 0,
-            ppuctrl: Ppuctrl::default()
+            ppuctrl: Ppuctrl::default(),
         }
     }
 }
@@ -75,7 +75,7 @@ impl Ppu {
         self.temp_buf = match addr {
             0..0x2000 => self.chr_rom[addr],
             0x2000..0x3F00 => self.vram[addr - 0x2000],
-            _ => panic!("Fail")
+            _ => panic!("Fail"),
         };
 
         self.increment_vram();
@@ -88,10 +88,10 @@ impl Ppu {
         match addr {
             0..0x2000 => {
                 self.chr_rom[addr] = value;
-            },
+            }
             0x2000..0x3F00 => {
                 self.vram[addr - 0x2000] = value;
-            },
+            }
             0x3F00..0x4000 => {
                 self.palette_table[addr - 0x3F00] = value;
             }

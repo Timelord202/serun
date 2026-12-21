@@ -7,37 +7,36 @@ const CHR_ROM_UNIT_SIZE: usize = 8192;
 #[derive(Debug)]
 pub struct Cartidge {
     pub prg_rom: Vec<u8>,
-    pub chr_rom: Vec<u8>
+    pub chr_rom: Vec<u8>,
 }
 
 #[derive(Debug)]
 pub enum CartidgeError {
     MissingHeaderPrefix,
-    Io(String)
+    Io(String),
 }
 
 impl fmt::Display for CartidgeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::MissingHeaderPrefix => write!(f, "File is missing NES header prefix, is this a .nes file?"),
-            Self::Io(msg) => write!(f, "Error while attempting to parse .nes file: {msg}")
+            Self::MissingHeaderPrefix => {
+                write!(f, "File is missing NES header prefix, is this a .nes file?")
+            }
+            Self::Io(msg) => write!(f, "Error while attempting to parse .nes file: {msg}"),
         }
     }
 }
 
 impl Cartidge {
     fn new(prg_rom: Vec<u8>, chr_rom: Vec<u8>) -> Self {
-        Cartidge {
-            prg_rom,
-            chr_rom
-        }
+        Cartidge { prg_rom, chr_rom }
     }
 
     pub fn from_path(path: PathBuf) -> Result<Cartidge, CartidgeError> {
         let bytes = fs::read(path);
         match bytes {
             Ok(data) => Self::from_bytes(data),
-            Err(error) => Err(CartidgeError::Io(error.to_string()))
+            Err(error) => Err(CartidgeError::Io(error.to_string())),
         }
     }
 
@@ -53,7 +52,7 @@ impl Cartidge {
 
         Ok(Self::new(
             data[prg_start..prg_end].to_vec(),
-            data[prg_end..(prg_end + chr_rom_size)].to_vec()
+            data[prg_end..(prg_end + chr_rom_size)].to_vec(),
         ))
     }
 }
