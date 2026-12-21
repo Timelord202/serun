@@ -1,6 +1,9 @@
 use serun::emulator::Emulator;
+use std::path::PathBuf;
 
 #[test]
-fn official_only() {
-    let mut emulator = Emulator::new("./tests/data/01-basics.nes");
+fn basics() {
+    let path = PathBuf::from("../tests/01-basics.nes");
+    let mut emulator = Emulator::new(path);
+    emulator.execute_test();
 }

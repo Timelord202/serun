@@ -1,105 +1,66 @@
 use eframe::egui;
 use egui::{Color32, RichText};
-use serun::cartridge;
-use serun::cpu;
-use serun::memory::Bus;
+use serun::emulator::Emulator;
 use std::cmp;
 use std::path::PathBuf;
-use std::sync::mpsc;
-use std::sync::mpsc::Receiver;
-use std::thread;
 
 // Controls how many addresses are displayed in the debugger
 const DEBUG_ADDRS: usize = 11;
 const MEM_LEN: usize = 0x10000;
 
 pub fn run_debugger(path: PathBuf) -> eframe::Result {
-    let (tx, rx) = mpsc::channel();
-
-    thread::spawn(move || {
-        let mut cpu = cpu::Cpu::<Bus>::default();
-        let cart = cartridge::Cartidge::from_path(path).unwrap();
-        cpu.load_program(cart.prg_rom);
-        // TODO: Find better way to run cpu and send info across threads
-        loop {
-            cpu.execute_instruction();
-            let pc = cpu.pc as usize;
-            let min_addr = cmp::min(MEM_LEN - DEBUG_ADDRS, pc.saturating_sub(DEBUG_ADDRS / 2));
-            let max_addr = cmp::min(MEM_LEN, min_addr + DEBUG_ADDRS);
-            let memory = cpu.memory.block(min_addr as u16, max_addr as u16).to_vec();
-            tx.send(CpuSnapshot::from_cpu(&cpu, memory)).unwrap();
-            thread::sleep(std::time::Duration::from_millis(1));
-        }
-    });
-
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size([320.0, 350.0]),
+        viewport: egui::ViewportBuilder::default().with_inner_size([500.0, 600.0]),
         ..Default::default()
     };
     eframe::run_native(
         "CPU Debugger",
         options,
-        Box::new(|_cc| Ok(Box::new(CpuReceiver::new(rx)))),
+        Box::new(|cc| {
+            cc.egui_ctx.set_zoom_factor(1.5);
+            Ok(Box::new(UiState::new(path)))
+}),
     )
 }
 
-#[derive(Default)]
-struct CpuSnapshot {
-    register_a: u8,
-    register_x: u8,
-    register_y: u8,
-    sp: u8,
-    pc: u16,
-    status: u8,
-    memory: Vec<u8>,
+struct UiState<'a> {
+    emulator: Emulator<'a>,
+    addr_filter: String,
+    curr_addr: u16,
 }
 
-impl CpuSnapshot {
-    fn from_cpu(data: &cpu::Cpu<Bus>, memory: Vec<u8>) -> CpuSnapshot {
-        Self {
-            register_a: data.register_a,
-            register_x: data.register_x,
-            register_y: data.register_y,
-            sp: data.sp,
-            pc: data.pc,
-            status: data.status,
-            memory,
-        }
+impl UiState<'_> {
+    fn new(path: PathBuf) -> Self {
+        let emulator = Emulator::new(path);
+        let pc = emulator.cpu.pc;
+        Self { emulator, curr_addr: pc, addr_filter: String::new() }
     }
 }
 
-struct CpuReceiver {
-    rx: Receiver<CpuSnapshot>,
-    state: CpuSnapshot,
-}
-
-impl CpuReceiver {
-    fn new(rx: Receiver<CpuSnapshot>) -> Self {
-        Self {
-            rx,
-            state: CpuSnapshot::default(),
-        }
-    }
-}
-
-impl eframe::App for CpuReceiver {
+impl eframe::App for UiState<'_> {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        while let Ok(snapshot) = self.rx.try_recv() {
-            self.state = snapshot;
-        }
+        // TODO: Find better way to run cpu and send info across threads
+        //emulator.execute_instruction();
+        let pc = self.emulator.cpu.pc as usize;
+        let min_addr = cmp::min(MEM_LEN - DEBUG_ADDRS, pc.saturating_sub(DEBUG_ADDRS / 2));
+        let max_addr = cmp::min(MEM_LEN, min_addr + DEBUG_ADDRS);
+        let visible_addrs = self.emulator
+            .bus
+            .block(min_addr as u16, max_addr as u16)
+            .to_vec();
 
         egui::CentralPanel::default().show_inside(ui, |ui| {
             ui.vertical(|ui| {
                 ui.vertical(|ui| {
                     ui.horizontal(|ui| {
-                        ui.label(format!("a: {:X}", self.state.register_a));
-                        ui.label(format!("x: {:X}", self.state.register_x));
-                        ui.label(format!("y: {:X}", self.state.register_y));
+                        ui.label(format!("a: {:X}", self.emulator.cpu.register_a));
+                        ui.label(format!("x: {:X}", self.emulator.cpu.register_x));
+                        ui.label(format!("y: {:X}", self.emulator.cpu.register_y));
                     });
                     ui.horizontal(|ui| {
-                        ui.label(format!("sp: {:X}", self.state.sp));
-                        ui.label(format!("pc: {:X}", self.state.pc));
-                        ui.label(format!("status: {:X}", self.state.status));
+                        ui.label(format!("sp: {:X}", self.emulator.cpu.sp));
+                        ui.label(format!("pc: {:X}", self.emulator.cpu.pc));
+                        ui.label(format!("status: {:X}", self.emulator.cpu.status));
                     });
                 });
 
@@ -107,31 +68,60 @@ impl eframe::App for CpuReceiver {
                 ui.separator();
                 ui.add_space(10.0);
 
+                let response = ui.add(
+                    egui::TextEdit::singleline(&mut self.addr_filter)
+                    .char_limit(4)
+                );
+
+                if response.changed() {
+                    self.addr_filter.retain(|c| c.is_ascii_hexdigit());
+                    
+                    if self.addr_filter.is_empty() {
+                        self.curr_addr = self.emulator.cpu.pc;
+                    }
+                    else {
+                        self.curr_addr = u16::from_str_radix(self.addr_filter.as_ref(), 16).expect("Invalid hex string");
+                    }
+                }
+
                 // Displays memory addresses
                 ui.vertical(|ui| {
-                    let pc = self.state.pc as usize;
-                    let mem_len = self.state.memory.len();
+                    let curr_addr = self.curr_addr as usize;
+                    let mem_len = visible_addrs.len();
                     let half_mem_len = mem_len / 2;
                     let max_addr = 0xFFFFusize;
-                    let start_addr = if pc < half_mem_len {
+                    let start_addr = if curr_addr < half_mem_len {
                         0
-                    } else if pc > max_addr - half_mem_len {
+                    } else if curr_addr > max_addr - half_mem_len {
                         max_addr - mem_len + 1
                     } else {
-                        pc - half_mem_len
+                        curr_addr - half_mem_len
                     };
 
                     for i in 0..mem_len {
                         let addr = start_addr + i;
-                        let text = format!("{:04X}: {:02X}", addr, self.state.memory[i]);
+                        let mut text = format!("0x{:04X}: {:02X}", addr, visible_addrs[i]);
 
                         if addr == pc {
+                            text.insert_str(0, "-> ");
                             ui.label(RichText::new(text).color(Color32::GREEN));
                         } else {
+                            text.insert_str(0, "     ");
                             ui.label(text);
                         }
                     }
                 });
+                ui.add_space(10.0);
+                
+                let execute_button = ui.add(egui::Button::new("Execute"));
+
+                if execute_button.clicked() {
+                    self.emulator.execute_instruction();
+
+                    if self.addr_filter.is_empty() {
+                        self.curr_addr = self.emulator.cpu.pc;
+                    }
+                }
             });
         });
 

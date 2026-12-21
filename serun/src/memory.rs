@@ -57,7 +57,6 @@ impl Memory for Ram {
 
     fn load(&mut self, program: Vec<u8>) {
         self.raw_memory[0x8000..(0x8000 + program.len())].copy_from_slice(&program[..]);
-        self.write_u16(0xFFFC, 0x8000);
     }
 }
 
@@ -75,6 +74,7 @@ impl Memory for Bus {
                 let addr = addr & 0x2007;
 
                 match addr {
+                    0x2002 => self.ppu.read_ppustatus(),
                     0x2007 => self.ppu.read_ppudata(),
                     _ => todo!("Implementing future registers"),
                 }
