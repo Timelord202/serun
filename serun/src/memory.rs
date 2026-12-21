@@ -1,3 +1,5 @@
+use crate::ppu::Ppu;
+
 // Implemented for both Ram and Bus
 const RAM_MIRROR_START: u16 = 0x0000;
 const RAM_MIRROR_END: u16 = 0x2000;
@@ -5,7 +7,7 @@ const PPU_MIRROR_START: u16 = 0x2000;
 const PPU_MIRROR_END: u16 = 0x4000;
 
 pub trait Memory {
-    fn read(&self, addr: u16) -> u8;
+    fn read(&mut self, addr: u16) -> u8;
     fn write(&mut self, addr: u16, data: u8);
     fn load(&mut self, program: Vec<u8>);
 
@@ -46,7 +48,7 @@ impl Default for Ram {
 }
 
 impl Memory for Ram {
-    fn read(&self, addr: u16) -> u8 {
+    fn read(&mut self, addr: u16) -> u8 {
         self.raw_memory[addr as usize]
     }
 
@@ -63,16 +65,22 @@ impl Memory for Ram {
 #[derive(Default)]
 pub struct Bus {
     ram: Ram,
+    ppu: Ppu,
 }
 
 impl Memory for Bus {
-    fn read(&self, addr: u16) -> u8 {
+    fn read(&mut self, addr: u16) -> u8 {
         match addr {
             RAM_MIRROR_START..RAM_MIRROR_END => {
                 self.ram.read(addr & 0b00000111_11111111 as u16)
             },
             PPU_MIRROR_START..PPU_MIRROR_END => {
-                self.ram.read(addr & 0b00100000_00000111 as u16)
+                let addr = addr & 0x2007;
+
+                match addr {
+                    0x2007 => self.ppu.read_ppudata(),
+                    _ => todo!("Implementing future registers")
+                }
             },
             _ => {
                 self.ram.read(addr)
@@ -86,6 +94,13 @@ impl Memory for Bus {
                 self.ram.write(addr & 0b00000111_11111111 as u16, data);
             },
             PPU_MIRROR_START..PPU_MIRROR_END => {
+                let addr = addr & 0x2007;
+
+                match addr {
+                    0x2006 => self.ppu.write_ppuaddr(data),
+                    0x2007 => self.ppu.write_ppudata(data),
+                    _ => todo!("Implement future registers")
+                }
                 self.ram.write(addr & 0b00100000_00000111 as u16, data);
             }
             _ => {
