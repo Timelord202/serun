@@ -56,12 +56,13 @@ impl Cpu {
             | AddressingMode::ZeroPage_X
             | AddressingMode::Absolute
             | AddressingMode::Absolute_X => {
+                let address = self.get_operand_address(bus, addr_mode, operand_addr);
                 let mut operand = self.get_operand(bus, addr_mode, operand_addr);
                 let old_bit_seven = (operand & 0b1000_0000) >> 7;
                 operand <<= 1;
                 self.clear_status_flag(StatusFlag::C);
                 self.status |= old_bit_seven;
-                bus.write(operand_addr, operand);
+                bus.write(address, operand);
                 self.update_zero_and_negative_flags(operand);
             }
             _ => {}
@@ -288,9 +289,10 @@ impl Cpu {
             | AddressingMode::ZeroPage_X
             | AddressingMode::Absolute
             | AddressingMode::Absolute_X => {
+                let address = self.get_operand_address(bus, addr_mode, operand_addr);
                 let operand = self.get_operand(bus, addr_mode, operand_addr);
                 let rotated_operand = self.rotate_left(operand);
-                bus.write(operand_addr, rotated_operand);
+                bus.write(address, rotated_operand);
                 self.update_zero_and_negative_flags(rotated_operand);
             }
             _ => {
@@ -318,9 +320,10 @@ impl Cpu {
             | AddressingMode::ZeroPage_X
             | AddressingMode::Absolute
             | AddressingMode::Absolute_X => {
+                let address = self.get_operand_address(bus, addr_mode, operand_addr);
                 let operand = self.get_operand(bus, addr_mode, operand_addr);
                 let rotated_operand = self.rotate_right(operand);
-                bus.write(operand_addr, rotated_operand);
+                bus.write(address, rotated_operand);
                 self.update_zero_and_negative_flags(rotated_operand);
             }
             _ => {
@@ -330,7 +333,14 @@ impl Cpu {
     }
 
     // Helper function for branch instructions
-    fn branch(&mut self, flag: StatusFlag, require_flag_is_set: bool, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
+    fn branch(
+        &mut self,
+        flag: StatusFlag,
+        require_flag_is_set: bool,
+        bus: &mut impl Memory,
+        addr_mode: &AddressingMode,
+        operand_addr: u16,
+    ) {
         let flag_is_set = self.get_status_flag(flag) == 1;
         let target = self.get_operand_address(bus, addr_mode, operand_addr);
 
@@ -429,12 +439,13 @@ impl Cpu {
             | AddressingMode::ZeroPage_X
             | AddressingMode::Absolute
             | AddressingMode::Absolute_X => {
+                let address = self.get_operand_address(bus, addr_mode, operand_addr);
                 let mut operand = self.get_operand(bus, addr_mode, operand_addr);
                 let old_bit_zero = operand & 1;
                 operand >>= 1;
                 self.clear_status_flag(StatusFlag::C);
                 self.status |= old_bit_zero;
-                bus.write(operand_addr, operand);
+                bus.write(address, operand);
                 self.update_zero_and_negative_flags(operand);
             }
             _ => {}

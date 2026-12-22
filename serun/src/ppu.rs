@@ -47,10 +47,11 @@ impl Default for Ppu {
 }
 
 impl Ppu {
-    // register 0x2002 (placeholder)
-    pub fn read_ppustatus(&self) -> u8 {
-        0x80
-    }
+    // register 0x2000 (placeholder)
+    pub fn write_ppuctrl(&self) {}
+
+    // register 0x2001 (placeholder)
+    pub fn write_ppumask(&self) {}
 
     // register 0x2006
     pub fn write_ppuaddr(&mut self, value: u8) {

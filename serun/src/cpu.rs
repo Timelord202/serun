@@ -41,7 +41,12 @@ impl Cpu {
         self.reset(bus);
     }
 
-    pub fn get_operand_address(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) -> u16 {
+    pub fn get_operand_address(
+        &mut self,
+        bus: &mut impl Memory,
+        addr_mode: &AddressingMode,
+        operand_addr: u16,
+    ) -> u16 {
         match addr_mode {
             AddressingMode::Immediate => operand_addr,
 
@@ -96,7 +101,6 @@ impl Cpu {
 
             AddressingMode::Relative => {
                 let displacement = bus.read(operand_addr) as i8;
-                // TODO: Add instr length instead of just 2
                 self.pc.wrapping_add_signed(displacement as i16)
             }
 
@@ -120,7 +124,12 @@ impl Cpu {
         }
     }
 
-    pub fn get_operand(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) -> u8 {
+    pub fn get_operand(
+        &mut self,
+        bus: &mut impl Memory,
+        addr_mode: &AddressingMode,
+        operand_addr: u16,
+    ) -> u8 {
         let operand_address = self.get_operand_address(bus, addr_mode, operand_addr);
         bus.read(operand_address)
     }

@@ -74,9 +74,8 @@ impl Memory for Bus {
                 let addr = addr & 0x2007;
 
                 match addr {
-                    0x2002 => self.ppu.read_ppustatus(),
                     0x2007 => self.ppu.read_ppudata(),
-                    _ => todo!("Implementing future registers"),
+                    _ => self.ram.read(addr & 0b00100000_00000111),
                 }
             }
             _ => self.ram.read(addr),
@@ -92,11 +91,12 @@ impl Memory for Bus {
                 let addr = addr & 0x2007;
 
                 match addr {
+                    0x2000 => self.ppu.write_ppuctrl(),
+                    0x2001 => self.ppu.write_ppumask(),
                     0x2006 => self.ppu.write_ppuaddr(data),
                     0x2007 => self.ppu.write_ppudata(data),
-                    _ => todo!("Implement future registers"),
+                    _ => self.ram.write(addr & 0b00100000_00000111 as u16, data),
                 }
-                self.ram.write(addr & 0b00100000_00000111 as u16, data);
             }
             _ => {
                 self.ram.write(addr, data);
