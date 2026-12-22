@@ -45,37 +45,37 @@ impl Cpu {
         &mut self,
         bus: &mut impl Memory,
         addr_mode: &AddressingMode,
-        operand_addr: u16,
+        operand_ptr: u16,
     ) -> u16 {
         match addr_mode {
-            AddressingMode::Immediate => operand_addr,
+            AddressingMode::Immediate => operand_ptr,
 
-            AddressingMode::ZeroPage => bus.read(operand_addr) as u16,
+            AddressingMode::ZeroPage => bus.read(operand_ptr) as u16,
 
-            AddressingMode::Absolute => bus.read_u16(operand_addr),
+            AddressingMode::Absolute => bus.read_u16(operand_ptr),
 
             AddressingMode::ZeroPage_X => {
-                let pos = bus.read(operand_addr);
+                let pos = bus.read(operand_ptr);
                 pos.wrapping_add(self.register_x) as u16
             }
 
             AddressingMode::ZeroPage_Y => {
-                let pos = bus.read(operand_addr);
+                let pos = bus.read(operand_ptr);
                 pos.wrapping_add(self.register_y) as u16
             }
 
             AddressingMode::Absolute_X => {
-                let base = bus.read_u16(operand_addr);
+                let base = bus.read_u16(operand_ptr);
                 base.wrapping_add(self.register_x as u16)
             }
 
             AddressingMode::Absolute_Y => {
-                let base = bus.read_u16(operand_addr);
+                let base = bus.read_u16(operand_ptr);
                 base.wrapping_add(self.register_y as u16)
             }
 
             AddressingMode::Indirect => {
-                let operand_address = bus.read_u16(operand_addr);
+                let operand_address = bus.read_u16(operand_ptr);
 
                 if operand_address & 0xFF == 0xFF {
                     return bus.read_u16_jmp_bug(operand_address);
@@ -84,7 +84,7 @@ impl Cpu {
             }
 
             AddressingMode::Indirect_X => {
-                let base = bus.read(operand_addr);
+                let base = bus.read(operand_ptr);
                 let ptr = base.wrapping_add(self.register_x);
                 let lo = bus.read(ptr as u16);
                 let hi = bus.read(ptr.wrapping_add(1) as u16);
@@ -92,7 +92,7 @@ impl Cpu {
             }
 
             AddressingMode::Indirect_Y => {
-                let base = bus.read(operand_addr);
+                let base = bus.read(operand_ptr);
                 let lo = bus.read(base as u16);
                 let hi = bus.read(base.wrapping_add(1) as u16);
                 let deref_base = (hi as u16) << 8 | (lo as u16);
@@ -100,7 +100,7 @@ impl Cpu {
             }
 
             AddressingMode::Relative => {
-                let displacement = bus.read(operand_addr) as i8;
+                let displacement = bus.read(operand_ptr) as i8;
                 self.pc.wrapping_add_signed(displacement as i16)
             }
 
@@ -128,9 +128,9 @@ impl Cpu {
         &mut self,
         bus: &mut impl Memory,
         addr_mode: &AddressingMode,
-        operand_addr: u16,
+        operand_ptr: u16,
     ) -> u8 {
-        let operand_address = self.get_operand_address(bus, addr_mode, operand_addr);
+        let operand_address = self.get_operand_address(bus, addr_mode, operand_ptr);
         bus.read(operand_address)
     }
 
@@ -201,61 +201,61 @@ impl Cpu {
         let instruction = CPU_OPCODES.get(&instruction_hex);
         let instruction = instruction
             .unwrap_or_else(|| panic!("Failed to retrieve instruction: {:x}", instruction_hex));
-        let operand_addr = self.pc.wrapping_add(1);
+        let operand_ptr = self.pc.wrapping_add(1);
         let addr_mode = &instruction.addressing_mode;
         self.pc = self.pc.wrapping_add(instruction.bytes as u16);
 
         match &instruction.opcode {
-            Opcode::ADC => self.adc(bus, addr_mode, operand_addr),
-            Opcode::AND => self.and(bus, addr_mode, operand_addr),
-            Opcode::ASL => self.asl(bus, addr_mode, operand_addr),
-            Opcode::BCC => self.bcc(bus, addr_mode, operand_addr),
-            Opcode::BCS => self.bcs(bus, addr_mode, operand_addr),
-            Opcode::BEQ => self.beq(bus, addr_mode, operand_addr),
-            Opcode::BIT => self.bit(bus, addr_mode, operand_addr),
-            Opcode::BMI => self.bmi(bus, addr_mode, operand_addr),
-            Opcode::BNE => self.bne(bus, addr_mode, operand_addr),
-            Opcode::BPL => self.bpl(bus, addr_mode, operand_addr),
+            Opcode::ADC => self.adc(bus, addr_mode, operand_ptr),
+            Opcode::AND => self.and(bus, addr_mode, operand_ptr),
+            Opcode::ASL => self.asl(bus, addr_mode, operand_ptr),
+            Opcode::BCC => self.bcc(bus, addr_mode, operand_ptr),
+            Opcode::BCS => self.bcs(bus, addr_mode, operand_ptr),
+            Opcode::BEQ => self.beq(bus, addr_mode, operand_ptr),
+            Opcode::BIT => self.bit(bus, addr_mode, operand_ptr),
+            Opcode::BMI => self.bmi(bus, addr_mode, operand_ptr),
+            Opcode::BNE => self.bne(bus, addr_mode, operand_ptr),
+            Opcode::BPL => self.bpl(bus, addr_mode, operand_ptr),
             Opcode::BRK => self.brk(bus),
-            Opcode::BVC => self.bvc(bus, addr_mode, operand_addr),
-            Opcode::BVS => self.bvs(bus, addr_mode, operand_addr),
+            Opcode::BVC => self.bvc(bus, addr_mode, operand_ptr),
+            Opcode::BVS => self.bvs(bus, addr_mode, operand_ptr),
             Opcode::CLC => self.clc(),
             Opcode::CLD => self.cld(),
             Opcode::CLI => self.cli(),
             Opcode::CLV => self.clv(),
-            Opcode::CMP => self.cmp(bus, addr_mode, operand_addr),
-            Opcode::CPX => self.cpx(bus, addr_mode, operand_addr),
-            Opcode::CPY => self.cpy(bus, addr_mode, operand_addr),
-            Opcode::DEC => self.dec(bus, addr_mode, operand_addr),
+            Opcode::CMP => self.cmp(bus, addr_mode, operand_ptr),
+            Opcode::CPX => self.cpx(bus, addr_mode, operand_ptr),
+            Opcode::CPY => self.cpy(bus, addr_mode, operand_ptr),
+            Opcode::DEC => self.dec(bus, addr_mode, operand_ptr),
             Opcode::DEX => self.dex(),
             Opcode::DEY => self.dey(),
-            Opcode::EOR => self.eor(bus, addr_mode, operand_addr),
-            Opcode::INC => self.inc(bus, addr_mode, operand_addr),
+            Opcode::EOR => self.eor(bus, addr_mode, operand_ptr),
+            Opcode::INC => self.inc(bus, addr_mode, operand_ptr),
             Opcode::INX => self.inx(),
             Opcode::INY => self.iny(),
-            Opcode::JMP => self.jmp(bus, addr_mode, operand_addr),
-            Opcode::JSR => self.jsr(bus, addr_mode, operand_addr),
-            Opcode::LDA => self.lda(bus, addr_mode, operand_addr),
-            Opcode::LDX => self.ldx(bus, addr_mode, operand_addr),
-            Opcode::LDY => self.ldy(bus, addr_mode, operand_addr),
-            Opcode::LSR => self.lsr(bus, addr_mode, operand_addr),
+            Opcode::JMP => self.jmp(bus, addr_mode, operand_ptr),
+            Opcode::JSR => self.jsr(bus, addr_mode, operand_ptr),
+            Opcode::LDA => self.lda(bus, addr_mode, operand_ptr),
+            Opcode::LDX => self.ldx(bus, addr_mode, operand_ptr),
+            Opcode::LDY => self.ldy(bus, addr_mode, operand_ptr),
+            Opcode::LSR => self.lsr(bus, addr_mode, operand_ptr),
             Opcode::NOP => {}
-            Opcode::ORA => self.ora(bus, addr_mode, operand_addr),
+            Opcode::ORA => self.ora(bus, addr_mode, operand_ptr),
             Opcode::PHA => self.pha(bus),
             Opcode::PHP => self.php(bus),
             Opcode::PLA => self.pla(bus),
             Opcode::PLP => self.plp(bus),
-            Opcode::ROL => self.rol(bus, addr_mode, operand_addr),
-            Opcode::ROR => self.ror(bus, addr_mode, operand_addr),
+            Opcode::ROL => self.rol(bus, addr_mode, operand_ptr),
+            Opcode::ROR => self.ror(bus, addr_mode, operand_ptr),
             Opcode::RTI => self.rti(bus),
             Opcode::RTS => self.rts(bus),
-            Opcode::SBC => self.sbc(bus, addr_mode, operand_addr),
+            Opcode::SBC => self.sbc(bus, addr_mode, operand_ptr),
             Opcode::SEC => self.sec(),
             Opcode::SED => self.sed(),
             Opcode::SEI => self.sei(),
-            Opcode::STA => self.sta(bus, addr_mode, operand_addr),
-            Opcode::STX => self.stx(bus, addr_mode, operand_addr),
-            Opcode::STY => self.sty(bus, addr_mode, operand_addr),
+            Opcode::STA => self.sta(bus, addr_mode, operand_ptr),
+            Opcode::STX => self.stx(bus, addr_mode, operand_ptr),
+            Opcode::STY => self.sty(bus, addr_mode, operand_ptr),
             Opcode::TAX => self.tax(),
             Opcode::TAY => self.tay(),
             Opcode::TSX => self.tsx(),

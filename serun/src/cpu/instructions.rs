@@ -22,28 +22,28 @@ impl Cpu {
         self.update_zero_and_negative_flags(self.register_a);
     }
 
-    pub fn adc(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
+    pub fn adc(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
         let acc = self.register_a as u16;
-        let operand = self.get_operand(bus, addr_mode, operand_addr) as u16;
+        let operand = self.get_operand(bus, addr_mode, operand_ptr) as u16;
         let carry_bit = self.get_status_flag(StatusFlag::C) as u16;
         let result = acc.wrapping_add(operand).wrapping_add(carry_bit);
         self.update_czvn_flags(result, operand, acc);
     }
 
-    pub fn sbc(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
+    pub fn sbc(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
         let acc = self.register_a as u16;
-        let not_operand = !self.get_operand(bus, addr_mode, operand_addr) as u16;
+        let not_operand = !self.get_operand(bus, addr_mode, operand_ptr) as u16;
         let carry_bit = self.get_status_flag(StatusFlag::C) as u16;
         let result = acc.wrapping_add(not_operand).wrapping_add(carry_bit);
         self.update_czvn_flags(result, not_operand, acc);
     }
 
-    pub fn and(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.register_a &= self.get_operand(bus, addr_mode, operand_addr);
+    pub fn and(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.register_a &= self.get_operand(bus, addr_mode, operand_ptr);
         self.update_zero_and_negative_flags(self.register_a);
     }
 
-    pub fn asl(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
+    pub fn asl(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
         match addr_mode {
             AddressingMode::Accumulator => {
                 let old_bit_seven = (self.register_a & 0b1000_0000) >> 7;
@@ -56,8 +56,8 @@ impl Cpu {
             | AddressingMode::ZeroPage_X
             | AddressingMode::Absolute
             | AddressingMode::Absolute_X => {
-                let address = self.get_operand_address(bus, addr_mode, operand_addr);
-                let mut operand = self.get_operand(bus, addr_mode, operand_addr);
+                let address = self.get_operand_address(bus, addr_mode, operand_ptr);
+                let mut operand = self.get_operand(bus, addr_mode, operand_ptr);
                 let old_bit_seven = (operand & 0b1000_0000) >> 7;
                 operand <<= 1;
                 self.clear_status_flag(StatusFlag::C);
@@ -107,23 +107,23 @@ impl Cpu {
         }
     }
 
-    pub fn cmp(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        let value = self.get_operand(bus, addr_mode, operand_addr);
+    pub fn cmp(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        let value = self.get_operand(bus, addr_mode, operand_ptr);
         self.compare_register(self.register_a, value);
     }
 
-    pub fn cpx(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        let value = self.get_operand(bus, addr_mode, operand_addr);
+    pub fn cpx(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        let value = self.get_operand(bus, addr_mode, operand_ptr);
         self.compare_register(self.register_x, value);
     }
 
-    pub fn cpy(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        let value = self.get_operand(bus, addr_mode, operand_addr);
+    pub fn cpy(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        let value = self.get_operand(bus, addr_mode, operand_ptr);
         self.compare_register(self.register_y, value);
     }
 
-    pub fn dec(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        let address = self.get_operand_address(bus, addr_mode, operand_addr);
+    pub fn dec(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        let address = self.get_operand_address(bus, addr_mode, operand_ptr);
         let mem_value = bus.read(address);
         let result = mem_value.wrapping_sub(1);
         bus.write(address, result);
@@ -140,13 +140,13 @@ impl Cpu {
         self.update_zero_and_negative_flags(self.register_y);
     }
 
-    pub fn eor(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.register_a ^= self.get_operand(bus, addr_mode, operand_addr);
+    pub fn eor(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.register_a ^= self.get_operand(bus, addr_mode, operand_ptr);
         self.update_zero_and_negative_flags(self.register_a);
     }
 
-    pub fn inc(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        let address = self.get_operand_address(bus, addr_mode, operand_addr);
+    pub fn inc(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        let address = self.get_operand_address(bus, addr_mode, operand_ptr);
         let mem_value = bus.read(address);
         let result = mem_value.wrapping_add(1);
         bus.write(address, result);
@@ -163,23 +163,23 @@ impl Cpu {
         self.update_zero_and_negative_flags(self.register_y);
     }
 
-    pub fn lda(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.register_a = self.get_operand(bus, addr_mode, operand_addr);
+    pub fn lda(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.register_a = self.get_operand(bus, addr_mode, operand_ptr);
         self.update_zero_and_negative_flags(self.register_a);
     }
 
-    pub fn ldx(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.register_x = self.get_operand(bus, addr_mode, operand_addr);
+    pub fn ldx(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.register_x = self.get_operand(bus, addr_mode, operand_ptr);
         self.update_zero_and_negative_flags(self.register_x);
     }
 
-    pub fn ldy(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.register_y = self.get_operand(bus, addr_mode, operand_addr);
+    pub fn ldy(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.register_y = self.get_operand(bus, addr_mode, operand_ptr);
         self.update_zero_and_negative_flags(self.register_y);
     }
 
-    pub fn ora(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.register_a |= self.get_operand(bus, addr_mode, operand_addr);
+    pub fn ora(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.register_a |= self.get_operand(bus, addr_mode, operand_ptr);
         self.update_zero_and_negative_flags(self.register_a);
     }
 
@@ -226,18 +226,18 @@ impl Cpu {
         self.set_status_flag(StatusFlag::I);
     }
 
-    pub fn sta(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        let address = self.get_operand_address(bus, addr_mode, operand_addr);
+    pub fn sta(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        let address = self.get_operand_address(bus, addr_mode, operand_ptr);
         bus.write(address, self.register_a);
     }
 
-    pub fn stx(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        let address = self.get_operand_address(bus, addr_mode, operand_addr);
+    pub fn stx(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        let address = self.get_operand_address(bus, addr_mode, operand_ptr);
         bus.write(address, self.register_x);
     }
 
-    pub fn sty(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        let address = self.get_operand_address(bus, addr_mode, operand_addr);
+    pub fn sty(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        let address = self.get_operand_address(bus, addr_mode, operand_ptr);
         bus.write(address, self.register_y);
     }
 
@@ -279,7 +279,7 @@ impl Cpu {
         operand
     }
 
-    pub fn rol(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
+    pub fn rol(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
         match addr_mode {
             AddressingMode::Accumulator => {
                 self.register_a = self.rotate_left(self.register_a);
@@ -289,8 +289,8 @@ impl Cpu {
             | AddressingMode::ZeroPage_X
             | AddressingMode::Absolute
             | AddressingMode::Absolute_X => {
-                let address = self.get_operand_address(bus, addr_mode, operand_addr);
-                let operand = self.get_operand(bus, addr_mode, operand_addr);
+                let address = self.get_operand_address(bus, addr_mode, operand_ptr);
+                let operand = self.get_operand(bus, addr_mode, operand_ptr);
                 let rotated_operand = self.rotate_left(operand);
                 bus.write(address, rotated_operand);
                 self.update_zero_and_negative_flags(rotated_operand);
@@ -310,7 +310,7 @@ impl Cpu {
         operand
     }
 
-    pub fn ror(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
+    pub fn ror(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
         match addr_mode {
             AddressingMode::Accumulator => {
                 self.register_a = self.rotate_right(self.register_a);
@@ -320,8 +320,8 @@ impl Cpu {
             | AddressingMode::ZeroPage_X
             | AddressingMode::Absolute
             | AddressingMode::Absolute_X => {
-                let address = self.get_operand_address(bus, addr_mode, operand_addr);
-                let operand = self.get_operand(bus, addr_mode, operand_addr);
+                let address = self.get_operand_address(bus, addr_mode, operand_ptr);
+                let operand = self.get_operand(bus, addr_mode, operand_ptr);
                 let rotated_operand = self.rotate_right(operand);
                 bus.write(address, rotated_operand);
                 self.update_zero_and_negative_flags(rotated_operand);
@@ -339,30 +339,30 @@ impl Cpu {
         require_flag_is_set: bool,
         bus: &mut impl Memory,
         addr_mode: &AddressingMode,
-        operand_addr: u16,
+        operand_ptr: u16,
     ) {
         let flag_is_set = self.get_status_flag(flag) == 1;
-        let target = self.get_operand_address(bus, addr_mode, operand_addr);
+        let target = self.get_operand_address(bus, addr_mode, operand_ptr);
 
         if flag_is_set == require_flag_is_set {
             self.pc = target;
         }
     }
 
-    pub fn bcc(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.branch(StatusFlag::C, false, bus, addr_mode, operand_addr);
+    pub fn bcc(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.branch(StatusFlag::C, false, bus, addr_mode, operand_ptr);
     }
 
-    pub fn bcs(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.branch(StatusFlag::C, true, bus, addr_mode, operand_addr);
+    pub fn bcs(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.branch(StatusFlag::C, true, bus, addr_mode, operand_ptr);
     }
 
-    pub fn beq(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.branch(StatusFlag::Z, true, bus, addr_mode, operand_addr);
+    pub fn beq(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.branch(StatusFlag::Z, true, bus, addr_mode, operand_ptr);
     }
 
-    pub fn bit(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        let operand = self.get_operand(bus, addr_mode, operand_addr);
+    pub fn bit(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        let operand = self.get_operand(bus, addr_mode, operand_ptr);
         let bit_seven = (operand & 0b1000_0000) >> 7;
         let bit_six = (operand & 0b0100_0000) >> 6;
         let result = self.register_a & operand;
@@ -389,16 +389,16 @@ impl Cpu {
         }
     }
 
-    pub fn bmi(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.branch(StatusFlag::N, true, bus, addr_mode, operand_addr);
+    pub fn bmi(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.branch(StatusFlag::N, true, bus, addr_mode, operand_ptr);
     }
 
-    pub fn bne(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.branch(StatusFlag::Z, false, bus, addr_mode, operand_addr);
+    pub fn bne(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.branch(StatusFlag::Z, false, bus, addr_mode, operand_ptr);
     }
 
-    pub fn bpl(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.branch(StatusFlag::N, false, bus, addr_mode, operand_addr);
+    pub fn bpl(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.branch(StatusFlag::N, false, bus, addr_mode, operand_ptr);
     }
 
     pub fn brk(&mut self, bus: &mut impl Memory) {
@@ -408,25 +408,25 @@ impl Cpu {
         self.pc = bus.read_u16(0xFFFE);
     }
 
-    pub fn bvc(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.branch(StatusFlag::V, false, bus, addr_mode, operand_addr);
+    pub fn bvc(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.branch(StatusFlag::V, false, bus, addr_mode, operand_ptr);
     }
 
-    pub fn bvs(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.branch(StatusFlag::V, true, bus, addr_mode, operand_addr);
+    pub fn bvs(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.branch(StatusFlag::V, true, bus, addr_mode, operand_ptr);
     }
 
-    pub fn jmp(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
-        self.pc = self.get_operand_address(bus, addr_mode, operand_addr);
+    pub fn jmp(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
+        self.pc = self.get_operand_address(bus, addr_mode, operand_ptr);
     }
 
-    pub fn jsr(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
+    pub fn jsr(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
         self.push_stack_u16(self.pc.wrapping_sub(1), bus);
-        self.pc = self.get_operand_address(bus, addr_mode, operand_addr);
+        self.pc = self.get_operand_address(bus, addr_mode, operand_ptr);
     }
 
     // TODO: This and asl should be more generalized
-    pub fn lsr(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_addr: u16) {
+    pub fn lsr(&mut self, bus: &mut impl Memory, addr_mode: &AddressingMode, operand_ptr: u16) {
         match &addr_mode {
             AddressingMode::Accumulator => {
                 let old_bit_zero = self.register_a & 1;
@@ -439,8 +439,8 @@ impl Cpu {
             | AddressingMode::ZeroPage_X
             | AddressingMode::Absolute
             | AddressingMode::Absolute_X => {
-                let address = self.get_operand_address(bus, addr_mode, operand_addr);
-                let mut operand = self.get_operand(bus, addr_mode, operand_addr);
+                let address = self.get_operand_address(bus, addr_mode, operand_ptr);
+                let mut operand = self.get_operand(bus, addr_mode, operand_ptr);
                 let old_bit_zero = operand & 1;
                 operand >>= 1;
                 self.clear_status_flag(StatusFlag::C);

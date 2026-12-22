@@ -29,3 +29,31 @@ fn jmp_jsr() {
     let mut emulator = Emulator::<Bus>::new(path);
     emulator.execute_test();
 }
+
+#[test]
+fn rts() {
+    let path = PathBuf::from("../test_roms/13-rts.nes");
+    let mut emulator = Emulator::<Bus>::new(path);
+    emulator.execute_test();
+}
+
+#[test]
+fn rti() {
+    let path = PathBuf::from("../test_roms/14-rti.nes");
+    let mut emulator = Emulator::<Bus>::new(path);
+    emulator.execute_test();
+}
+
+#[test]
+fn brk() {
+    let path = PathBuf::from("../test_roms/15-brk.nes");
+    let mut emulator = Emulator::<Bus>::new(path);
+    emulator.execute_test();
+}
+
+// #[test]
+// fn special() {
+//     let path = PathBuf::from("../test_roms/16-special.nes");
+//     let mut emulator = Emulator::<Bus>::new(path);
+//     emulator.execute_test();
+// }
