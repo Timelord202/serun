@@ -3,14 +3,14 @@ use crate::cpu::Cpu;
 use crate::memory::Bus;
 use std::path::PathBuf;
 
-pub struct Emulator<'a> {
-    pub cpu: Cpu<'a>,
+pub struct Emulator {
+    pub cpu: Cpu,
     pub bus: Bus,
 }
 
-impl Emulator<'_> {
+impl Emulator {
     pub fn new(path: PathBuf) -> Self {
-        let mut cpu: Cpu<'_> = Default::default();
+        let mut cpu: Cpu = Default::default();
         let mut bus: Bus = Default::default();
         let cart = Cartidge::from_path(path).expect("Failed to load cartridged");
 
