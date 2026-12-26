@@ -1,5 +1,5 @@
 use crate::cpu::{Cpu, StatusFlag};
-use crate::memory::Bus;
+use crate::bus::Bus;
 use crate::opcodes::AddressingMode;
 
 // See https://www.nesdev.org/wiki/Instruction_reference for explanation of instructions

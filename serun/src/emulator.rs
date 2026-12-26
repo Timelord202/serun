@@ -1,6 +1,6 @@
 use crate::cartridge::Cartidge;
 use crate::cpu::Cpu;
-use crate::memory::Bus;
+use crate::bus::Bus;
 use std::path::PathBuf;
 
 pub struct Emulator {

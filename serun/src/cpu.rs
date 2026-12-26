@@ -1,4 +1,4 @@
-use crate::memory::Bus;
+use crate::bus::Bus;
 use crate::opcodes::{AddressingMode, CPU_OPCODES, Opcode};
 
 pub mod instructions;
