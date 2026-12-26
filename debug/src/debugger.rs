@@ -1,7 +1,6 @@
 use eframe::egui;
 use egui::{Color32, RichText};
 use serun::emulator::Emulator;
-use serun::memory::{Memory, Bus};
 use serun::opcodes::{AddressingMode, CPU_OPCODES};
 use std::path::PathBuf;
 
@@ -24,7 +23,7 @@ pub fn run_debugger(path: PathBuf) -> eframe::Result {
 }
 
 struct UiState {
-    emulator: Emulator<Bus>,
+    emulator: Emulator,
     addr_filter: String,
     curr_addr: u16,
 }

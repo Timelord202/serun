@@ -1,18 +1,18 @@
 use crate::cartridge::Cartidge;
 use crate::cpu::Cpu;
-use crate::memory::Memory;
+use crate::memory::Bus;
 use std::path::PathBuf;
 
-pub struct Emulator<Mem: Memory> {
+pub struct Emulator {
     pub cpu: Cpu,
-    pub bus: Mem,
+    pub bus: Bus,
 }
 
-impl<Mem: Memory + Default> Emulator<Mem> {
+impl Emulator {
     pub fn new(path: PathBuf) -> Self {
-        let mut cpu: Cpu = Default::default();
-        let mut bus = Mem::default();
         let cart = Cartidge::from_path(path).expect("Failed to load cartridged");
+        let mut cpu = Cpu::default();
+        let mut bus = Bus::new(cart.chr_rom);
 
         cpu.load_program(cart.prg_rom, &mut bus);
         Emulator { cpu, bus }

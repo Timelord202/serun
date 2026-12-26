@@ -1,4 +1,4 @@
-use crate::memory::Memory;
+use crate::memory::Bus;
 use crate::opcodes::{AddressingMode, CPU_OPCODES, Opcode};
 
 pub mod instructions;
@@ -28,7 +28,7 @@ pub struct Cpu {
 }
 
 impl Cpu {
-    pub fn reset(&mut self, bus: &mut impl Memory) {
+    pub fn reset(&mut self, bus: &mut Bus) {
         self.register_a = 0;
         self.register_x = 0;
         self.status = 0;
@@ -36,14 +36,14 @@ impl Cpu {
         self.pc = bus.read_u16(0xFFFC);
     }
 
-    pub fn load_program(&mut self, program: Vec<u8>, bus: &mut impl Memory) {
+    pub fn load_program(&mut self, program: Vec<u8>, bus: &mut Bus) {
         bus.load(program);
         self.reset(bus);
     }
 
     pub fn get_operand_address(
         &mut self,
-        bus: &mut impl Memory,
+        bus: &mut Bus,
         addr_mode: &AddressingMode,
         operand_ptr: u16,
     ) -> u16 {
@@ -126,7 +126,7 @@ impl Cpu {
 
     pub fn get_operand(
         &mut self,
-        bus: &mut impl Memory,
+        bus: &mut Bus,
         addr_mode: &AddressingMode,
         operand_ptr: u16,
     ) -> u8 {
@@ -134,24 +134,24 @@ impl Cpu {
         bus.read(operand_address)
     }
 
-    pub fn push_stack(&mut self, value: u8, bus: &mut impl Memory) {
+    pub fn push_stack(&mut self, value: u8, bus: &mut Bus) {
         bus.write(SP_BASE_ADDR + u16::from(self.sp), value);
         self.sp = self.sp.wrapping_sub(1);
     }
 
-    pub fn push_stack_u16(&mut self, value: u16, bus: &mut impl Memory) {
+    pub fn push_stack_u16(&mut self, value: u16, bus: &mut Bus) {
         let hi = (value >> 8) as u8;
         let lo = (value & 0xFF) as u8;
         self.push_stack(hi, bus);
         self.push_stack(lo, bus);
     }
 
-    pub fn pop_stack(&mut self, bus: &mut impl Memory) -> u8 {
+    pub fn pop_stack(&mut self, bus: &mut Bus) -> u8 {
         self.sp = self.sp.wrapping_add(1);
         bus.read(SP_BASE_ADDR + u16::from(self.sp))
     }
 
-    pub fn pop_stack_u16(&mut self, bus: &mut impl Memory) -> u16 {
+    pub fn pop_stack_u16(&mut self, bus: &mut Bus) -> u16 {
         let lo = self.pop_stack(bus) as u16;
         let hi = self.pop_stack(bus) as u16;
         hi << 8 | lo
@@ -196,7 +196,7 @@ impl Cpu {
         };
     }
 
-    pub fn execute_instruction(&mut self, bus: &mut impl Memory) {
+    pub fn execute_instruction(&mut self, bus: &mut Bus) {
         let instruction_hex = bus.read(self.pc);
         let instruction = CPU_OPCODES.get(&instruction_hex);
         let instruction = instruction
@@ -269,62 +269,61 @@ impl Cpu {
 #[cfg(test)]
 mod tests {
     use crate::emulator::Emulator;
-    use crate::memory::Bus;
     use std::path::PathBuf;
 
     #[test]
     fn basics() {
         let path = PathBuf::from("../test_roms/cpu/01-basics.nes");
-        let mut emulator = Emulator::<Bus>::new(path);
+        let mut emulator = Emulator::new(path);
         emulator.execute_test();
     }
 
     #[test]
     fn branches() {
         let path = PathBuf::from("../test_roms/cpu/10-branches.nes");
-        let mut emulator = Emulator::<Bus>::new(path);
+        let mut emulator = Emulator::new(path);
         emulator.execute_test();
     }
 
     #[test]
     fn stack() {
         let path = PathBuf::from("../test_roms/cpu/11-stack.nes");
-        let mut emulator = Emulator::<Bus>::new(path);
+        let mut emulator = Emulator::new(path);
         emulator.execute_test();
     }
 
     #[test]
     fn jmp_jsr() {
         let path = PathBuf::from("../test_roms/cpu/12-jmp_jsr.nes");
-        let mut emulator = Emulator::<Bus>::new(path);
+        let mut emulator = Emulator::new(path);
         emulator.execute_test();
     }
 
     #[test]
     fn rts() {
         let path = PathBuf::from("../test_roms/cpu/13-rts.nes");
-        let mut emulator = Emulator::<Bus>::new(path);
+        let mut emulator = Emulator::new(path);
         emulator.execute_test();
     }
 
     #[test]
     fn rti() {
         let path = PathBuf::from("../test_roms/cpu/14-rti.nes");
-        let mut emulator = Emulator::<Bus>::new(path);
+        let mut emulator = Emulator::new(path);
         emulator.execute_test();
     }
 
     #[test]
     fn brk() {
         let path = PathBuf::from("../test_roms/cpu/15-brk.nes");
-        let mut emulator = Emulator::<Bus>::new(path);
+        let mut emulator = Emulator::new(path);
         emulator.execute_test();
     }
 
     #[test]
     fn special() {
         let path = PathBuf::from("../test_roms/cpu/16-special.nes");
-        let mut emulator = Emulator::<Bus>::new(path);
+        let mut emulator = Emulator::new(path);
         emulator.execute_test();
     }
 }

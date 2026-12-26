@@ -41,10 +41,10 @@ pub struct Ppu {
     ppustatus: Ppustatus,
 }
 
-impl Default for Ppu {
-    fn default() -> Self {
+impl Ppu {
+    pub fn new(chr_rom: Vec<u8>) -> Self {
         Ppu {
-            chr_rom: Vec::new(),
+            chr_rom,
             palette_table: [0; 32],
             vram: [0; 2048],
             w: false,
@@ -55,17 +55,15 @@ impl Default for Ppu {
             ppustatus: Ppustatus::default(),
         }
     }
-}
-
-impl Ppu {
     // register 0x2000
     pub fn write_ppuctrl(&mut self, value: u8) {
-        let xy_scroll_pos =  (value & 0b000_0011) as u16;
+        let xy_scroll_pos = (value & 0b000_0011) as u16;
         self.t |= xy_scroll_pos << 10;
     }
 
     pub fn read_ppustatus(&mut self) -> u8 {
         self.w = false;
+        self.ppustatus.set(Ppustatus::VBLANK, true);
         self.ppustatus.bits()
     }
 
@@ -117,8 +115,10 @@ impl Ppu {
             0x2000..0x3F00 => {
                 self.vram[addr - 0x2000] = value;
             }
+            // 0x3F1F..0x4000 are mirrors of 0x3F00..0x3F1F
             0x3F00..0x4000 => {
-                self.palette_table[addr - 0x3F00] = value;
+                let mirrored_addr = addr & 0x1F;
+                self.palette_table[mirrored_addr] = value;
             }
             _ => {}
         }
@@ -134,14 +134,12 @@ impl Ppu {
 #[cfg(test)]
 mod tests {
     use crate::emulator::Emulator;
-    use crate::memory::Bus;
     use std::path::PathBuf;
-
 
     #[test]
     fn palette_ram() {
         let path = PathBuf::from("../test_roms/ppu/palette_ram.nes");
-        let mut emulator = Emulator::<Bus>::new(path);
+        let mut emulator = Emulator::new(path);
         emulator.execute_test();
     }
 }

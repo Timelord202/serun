@@ -7,34 +7,7 @@ const RAM_PRG_START: u16 = 0x8000;
 const PPU_MIRROR_START: u16 = 0x2000;
 const PPU_MIRROR_END: u16 = 0x4000;
 
-pub trait Memory {
-    fn read(&mut self, addr: u16) -> u8;
-    fn write(&mut self, addr: u16, data: u8);
-    fn load(&mut self, program: Vec<u8>);
-
-    fn read_u16(&mut self, pos: u16) -> u16 {
-        let lo = self.read(pos) as u16;
-        let hi = self.read(pos.wrapping_add(1)) as u16;
-        (hi << 8) | lo
-    }
-
-    fn read_u16_jmp_bug(&mut self, pos: u16) -> u16 {
-        let lo = self.read(pos) as u16;
-        let hi = self.read(pos & 0xFF00) as u16;
-        (hi << 8) | lo
-    }
-
-    fn write_u16(&mut self, pos: u16, data: u16) {
-        let hi = (data >> 8) as u8;
-        let lo = (data & 0xFF) as u8;
-        self.write(pos, lo);
-        self.write(pos + 1, hi);
-    }
-}
-
 // Ram is used under the hood for the Bus.
-// It's also used for debugging the cpu, as the tests requires
-// raw reading/writing to ram
 pub struct Ram {
     pub raw_memory: Vec<u8>,
     prg_len: u16,
@@ -49,7 +22,7 @@ impl Default for Ram {
     }
 }
 
-impl Memory for Ram {
+impl Ram {
     fn read(&mut self, addr: u16) -> u8 {
         self.raw_memory[addr as usize]
     }
@@ -65,14 +38,13 @@ impl Memory for Ram {
     }
 }
 
-#[derive(Default)]
 pub struct Bus {
     ram: Ram,
     ppu: Ppu,
 }
 
-impl Memory for Bus {
-    fn read(&mut self, addr: u16) -> u8 {
+impl Bus {
+    pub fn read(&mut self, addr: u16) -> u8 {
         match addr {
             RAM_MIRROR_START..RAM_MIRROR_END => self.ram.read(addr & 0b00000111_11111111 as u16),
             PPU_MIRROR_START..PPU_MIRROR_END => {
@@ -94,7 +66,7 @@ impl Memory for Bus {
         }
     }
 
-    fn write(&mut self, addr: u16, data: u8) {
+    pub fn write(&mut self, addr: u16, data: u8) {
         match addr {
             RAM_MIRROR_START..RAM_MIRROR_END => {
                 self.ram.write(addr & 0b00000111_11111111 as u16, data);
@@ -116,12 +88,31 @@ impl Memory for Bus {
         }
     }
 
-    fn load(&mut self, program: Vec<u8>) {
+    pub fn load(&mut self, program: Vec<u8>) {
         self.ram.load(program);
+    }
+
+    pub fn read_u16(&mut self, pos: u16) -> u16 {
+        let lo = self.read(pos) as u16;
+        let hi = self.read(pos.wrapping_add(1)) as u16;
+        (hi << 8) | lo
+    }
+
+    pub fn read_u16_jmp_bug(&mut self, pos: u16) -> u16 {
+        let lo = self.read(pos) as u16;
+        let hi = self.read(pos & 0xFF00) as u16;
+        (hi << 8) | lo
     }
 }
 
 impl Bus {
+    pub fn new(chr_rom: Vec<u8>) -> Self {
+        Self {
+            ram: Ram::default(),
+            ppu: Ppu::new(chr_rom),
+        }
+    }
+
     pub fn block(&self, start: u16, end: u16) -> &[u8] {
         &self.ram.raw_memory[start as usize..end as usize]
     }
