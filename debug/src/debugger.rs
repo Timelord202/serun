@@ -101,7 +101,7 @@ impl UiState {
                 let instruction = CPU_OPCODES.get(&data);
 
                 if let Some(instr) = instruction {
-                    assembly_text = format!("{}", instr.op_str);
+                    assembly_text = instr.op_str.to_string();
 
                     if !matches!(
                         instr.addressing_mode,
@@ -115,7 +115,7 @@ impl UiState {
                         );
                         let operand = self.emulator.bus.read(operand_addr);
                         assembly_text =
-                            format!("{} 0x{:04X}, 0x{:02X}", instr.op_str, operand_addr, operand);
+                            format!("{} 0x{:04X}, 0x{:02X}", instr.op_str, &operand_addr, &operand);
                     }
                 }
 

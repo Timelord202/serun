@@ -1,8 +1,8 @@
 use std::{fmt, fs, path::PathBuf};
 
 const NES_HEADER_PREFIX: [u8; 4] = [0x4E, 0x45, 0x53, 0x1A];
-const PRG_ROM_UNIT_SIZE: usize = 16384;
-const CHR_ROM_UNIT_SIZE: usize = 8192;
+const PRG_ROM_UNIT_SIZE: usize = 0x4000;
+const CHR_ROM_UNIT_SIZE: usize = 0x2000;
 
 #[derive(Debug)]
 pub struct Cartidge {
@@ -49,10 +49,12 @@ impl Cartidge {
         let skip_trainer = data[6] & 0b100 == 0;
         let prg_start = if skip_trainer { 0x10 } else { 0x10 + 0x200 };
         let prg_end = prg_start + prg_rom_size;
+        let mut chr_rom = data[prg_end..(prg_end + chr_rom_size)].to_vec();
+        chr_rom.resize(chr_rom.len().max(CHR_ROM_UNIT_SIZE), 0);
 
         Ok(Self::new(
             data[prg_start..prg_end].to_vec(),
-            data[prg_end..(prg_end + chr_rom_size)].to_vec(),
+            chr_rom,
         ))
     }
 }

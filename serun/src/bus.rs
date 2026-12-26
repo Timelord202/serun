@@ -46,7 +46,7 @@ pub struct Bus {
 impl Bus {
     pub fn read(&mut self, addr: u16) -> u8 {
         match addr {
-            RAM_MIRROR_START..RAM_MIRROR_END => self.ram.read(addr & 0b00000111_11111111 as u16),
+            RAM_MIRROR_START..RAM_MIRROR_END => self.ram.read(addr & 0b00000111_11111111_u16),
             PPU_MIRROR_START..PPU_MIRROR_END => {
                 let addr = addr & 0x2007;
 
@@ -69,7 +69,7 @@ impl Bus {
     pub fn write(&mut self, addr: u16, data: u8) {
         match addr {
             RAM_MIRROR_START..RAM_MIRROR_END => {
-                self.ram.write(addr & 0b00000111_11111111 as u16, data);
+                self.ram.write(addr & 0b00000111_11111111_u16, data);
             }
             PPU_MIRROR_START..PPU_MIRROR_END => {
                 let addr = addr & 0x2007;
@@ -79,7 +79,7 @@ impl Bus {
                     0x2001 => self.ppu.write_ppumask(),
                     0x2006 => self.ppu.write_ppuaddr(data),
                     0x2007 => self.ppu.write_ppudata(data),
-                    _ => self.ram.write(addr & 0b00100000_00000111 as u16, data),
+                    _ => self.ram.write(addr & 0b00100000_00000111_u16, data),
                 }
             }
             _ => {

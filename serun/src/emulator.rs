@@ -41,7 +41,7 @@ impl Emulator {
         let fail_message: String = (0x6004..=0xFFFF)
             .map(|byte| self.bus.read(byte))
             .take_while(|&c| c != 0)
-            .map(|c| char::from(c))
+            .map(char::from)
             .collect();
 
         assert_eq!(test_status, 0, "\n\nMessage from rom:\n\n{}", fail_message);

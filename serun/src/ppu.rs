@@ -55,7 +55,8 @@ impl Ppu {
             ppustatus: Ppustatus::default(),
         }
     }
-    // register 0x2000
+    
+    // 0x2000
     pub fn write_ppuctrl(&mut self, value: u8) {
         let xy_scroll_pos = (value & 0b000_0011) as u16;
         self.t |= xy_scroll_pos << 10;
@@ -67,10 +68,10 @@ impl Ppu {
         self.ppustatus.bits()
     }
 
-    // register 0x2001 (placeholder)
+    // 0x2001 (placeholder)
     pub fn write_ppumask(&self) {}
 
-    // register 0x2006
+    // 0x2006
     pub fn write_ppuaddr(&mut self, value: u8) {
         // Write hi byte
         if !self.w {
@@ -84,20 +85,18 @@ impl Ppu {
         self.w = !self.w;
     }
 
-    // register 0x2007
+    // 0x2007
     pub fn read_ppudata(&mut self) -> u8 {
         let initial_buf = self.temp_buf;
         let addr = (self.v & 0x3FFF) as usize;
 
-        if (0x3F00..0x4000).contains(&addr) {
-            self.increment_vram();
-            self.temp_buf = self.palette_table[addr - 0x3F00];
-            return self.temp_buf;
-        }
-
         self.temp_buf = match addr {
             0..0x2000 => self.chr_rom[addr],
             0x2000..0x3F00 => self.vram[addr - 0x2000],
+            0x3F00..0x4000 => {
+                self.increment_vram();
+                return self.palette_table[addr - 0x3F00];
+            }
             _ => panic!("Fail"),
         };
 
@@ -105,7 +104,7 @@ impl Ppu {
         initial_buf
     }
 
-    // register 0x2007
+    // 0x2007
     pub fn write_ppudata(&mut self, value: u8) {
         let addr = (self.v & 0x3FFF) as usize;
         match addr {
