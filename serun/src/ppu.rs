@@ -3,13 +3,22 @@ use bitflags::bitflags;
 bitflags! {
     #[derive(Default)]
     struct Ppuctrl: u8 {
-        const INCREMENT_ADDR = 0b0000_0100;
+        const VRAM_INCREMENT = 0b0000_0100;
+    }
+}
+
+bitflags! {
+    #[derive(Default)]
+    struct Ppustatus: u8 {
+        const SPRITE_OVERFLOW = 0b0010_0000;
+        const SPRITE_HIT_FLAG = 0b0100_0000;
+        const VBLANK = 0b1000_0000;
     }
 }
 
 impl Ppuctrl {
     fn get_vram_increment(&self) -> u16 {
-        if self.contains(Ppuctrl::INCREMENT_ADDR) {
+        if self.contains(Ppuctrl::VRAM_INCREMENT) {
             return 32;
         }
         1
@@ -29,6 +38,7 @@ pub struct Ppu {
     // Used in PPUDATA for temporarily holding data
     temp_buf: u8,
     ppuctrl: Ppuctrl,
+    ppustatus: Ppustatus,
 }
 
 impl Default for Ppu {
@@ -42,13 +52,22 @@ impl Default for Ppu {
             v: 0,
             temp_buf: 0,
             ppuctrl: Ppuctrl::default(),
+            ppustatus: Ppustatus::default(),
         }
     }
 }
 
 impl Ppu {
-    // register 0x2000 (placeholder)
-    pub fn write_ppuctrl(&self) {}
+    // register 0x2000
+    pub fn write_ppuctrl(&mut self, value: u8) {
+        let xy_scroll_pos =  (value & 0b000_0011) as u16;
+        self.t |= xy_scroll_pos << 10;
+    }
+
+    pub fn read_ppustatus(&mut self) -> u8 {
+        self.w = false;
+        self.ppustatus.bits()
+    }
 
     // register 0x2001 (placeholder)
     pub fn write_ppumask(&self) {}
@@ -109,5 +128,20 @@ impl Ppu {
     fn increment_vram(&mut self) {
         let increment = self.ppuctrl.get_vram_increment();
         self.v = self.v.wrapping_add(increment) & 0x7FFF;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::emulator::Emulator;
+    use crate::memory::Bus;
+    use std::path::PathBuf;
+
+
+    #[test]
+    fn palette_ram() {
+        let path = PathBuf::from("../test_roms/ppu/palette_ram.nes");
+        let mut emulator = Emulator::<Bus>::new(path);
+        emulator.execute_test();
     }
 }

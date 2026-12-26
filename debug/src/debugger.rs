@@ -48,6 +48,16 @@ impl UiState {
                 self.curr_addr = self.emulator.cpu.pc;
             }
         }
+        ui.add_space(5.0);
+        if ui.add(egui::Button::new("Execute 10,000")).clicked() {
+            for _ in 0..10_000 {
+                self.emulator.execute_instruction();
+            }
+
+            if self.addr_filter.is_empty() {
+                self.curr_addr = self.emulator.cpu.pc;
+            }
+        }
     }
 
     fn show_registers(&self, ui: &mut egui::Ui) {
@@ -102,7 +112,7 @@ impl UiState {
                         let operand_addr = self.emulator.cpu.get_operand_address(
                             &mut self.emulator.bus,
                             &instr.addressing_mode,
-                            self.emulator.cpu.pc + 1,
+                            addr + 1,
                         );
                         let operand = self.emulator.bus.read(operand_addr);
                         assembly_text =
