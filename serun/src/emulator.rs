@@ -33,17 +33,17 @@ impl<Mem: Memory + Default> Emulator<Mem> {
                 && self.bus.read(0x6002) == 0xB0
                 && self.bus.read(0x6003) == 0x61;
 
-            if is_signature_valid && test_status < 0x80  {
+            if is_signature_valid && test_status < 0x80 {
                 break;
             }
         }
 
-        let message: String = (0x6004..=0xFFFF)
+        let fail_message: String = (0x6004..=0xFFFF)
             .map(|byte| self.bus.read(byte))
             .take_while(|&c| c != 0)
             .map(|c| char::from(c))
             .collect();
 
-        assert_eq!(test_status, 0, "\n\nMessage from rom:\n\n{}", message);
+        assert_eq!(test_status, 0, "\n\nMessage from rom:\n\n{}", fail_message);
     }
 }

@@ -1,6 +1,6 @@
 use serun::emulator::Emulator;
-use std::path::PathBuf;
 use serun::memory::Bus;
+use std::path::PathBuf;
 
 #[test]
 fn basics() {
@@ -51,9 +51,9 @@ fn brk() {
     emulator.execute_test();
 }
 
-// #[test]
-// fn special() {
-//     let path = PathBuf::from("../test_roms/16-special.nes");
-//     let mut emulator = Emulator::<Bus>::new(path);
-//     emulator.execute_test();
-// }
+#[test]
+fn special() {
+    let path = PathBuf::from("../test_roms/16-special.nes");
+    let mut emulator = Emulator::<Bus>::new(path);
+    emulator.execute_test();
+}

@@ -48,7 +48,7 @@ impl Cartidge {
         let chr_rom_size = (data[5] as usize) * CHR_ROM_UNIT_SIZE;
         let skip_trainer = data[6] & 0b100 == 0;
         let prg_start = if skip_trainer { 0x10 } else { 0x10 + 0x200 };
-        let prg_end = prg_start + prg_rom_size - 1;
+        let prg_end = prg_start + prg_rom_size;
 
         Ok(Self::new(
             data[prg_start..prg_end].to_vec(),

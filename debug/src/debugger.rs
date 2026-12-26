@@ -60,14 +60,14 @@ impl UiState {
             ui.horizontal(|ui| {
                 ui.label(format!("sp: {:X}", self.emulator.cpu.sp));
                 ui.label(format!("pc: {:X}", self.emulator.cpu.pc));
-                ui.label(format!("status: {:X}", self.emulator.cpu.status));
+                ui.label(format!("status: {:08b}", self.emulator.cpu.status));
             });
         });
     }
 
     fn show_filter(&mut self, ui: &mut egui::Ui) {
         let filter =
-            ui.add(egui::TextEdit::singleline(&mut self.addr_filter).char_limit(4));
+            ui.add(egui::TextEdit::singleline(&mut self.addr_filter).char_limit(4).hint_text("Jump to..."));
 
         if filter.changed() {
             self.addr_filter.retain(|c| c.is_ascii_hexdigit());
@@ -104,8 +104,9 @@ impl UiState {
                             &instr.addressing_mode,
                             self.emulator.cpu.pc + 1,
                         );
+                        let operand = self.emulator.bus.read(operand_addr);
                         assembly_text =
-                            format!("{} 0x{:04X}", instr.op_str, operand_addr);
+                            format!("{} 0x{:04X}, 0x{:02X}", instr.op_str, operand_addr, operand);
                     }
                 }
 

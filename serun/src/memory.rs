@@ -3,6 +3,7 @@ use crate::ppu::Ppu;
 // Implemented for both Ram and Bus
 const RAM_MIRROR_START: u16 = 0x0000;
 const RAM_MIRROR_END: u16 = 0x2000;
+const RAM_PRG_START: u16 = 0x8000;
 const PPU_MIRROR_START: u16 = 0x2000;
 const PPU_MIRROR_END: u16 = 0x4000;
 
@@ -36,12 +37,14 @@ pub trait Memory {
 // raw reading/writing to ram
 pub struct Ram {
     pub raw_memory: Vec<u8>,
+    prg_len: u16,
 }
 
 impl Default for Ram {
     fn default() -> Self {
         Ram {
             raw_memory: vec![0; 0x10000],
+            prg_len: 0,
         }
     }
 }
@@ -56,7 +59,9 @@ impl Memory for Ram {
     }
 
     fn load(&mut self, program: Vec<u8>) {
-        self.raw_memory[0x8000..(0x8000 + program.len())].copy_from_slice(&program[..]);
+        self.prg_len = program.len() as u16;
+        self.raw_memory[(RAM_PRG_START as usize)..(RAM_PRG_START as usize + program.len())]
+            .copy_from_slice(&program[..]);
     }
 }
 
@@ -77,6 +82,12 @@ impl Memory for Bus {
                     0x2007 => self.ppu.read_ppudata(),
                     _ => self.ram.read(addr & 0b00100000_00000111),
                 }
+            }
+            RAM_PRG_START..=0xFFFF => {
+                if self.ram.prg_len == 0x4000 && addr >= 0xCFFF {
+                    return self.ram.read(addr - 0x4000);
+                }
+                self.ram.read(addr)
             }
             _ => self.ram.read(addr),
         }
